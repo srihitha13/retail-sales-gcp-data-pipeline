@@ -344,3 +344,177 @@ Project Status
 Completed and tested.
 
 The raw ingestion, staging layer, Star Schema transformations, analytical validation, and workflow orchestration were implemented and successfully executed.
+
+
+Apache Airflow Integration
+Overview
+The original Retail Sales Batch ETL project used Google Cloud Workflows to orchestrate BigQuery transformations.
+
+The project was subsequently extended with Apache Airflow 3.4.0 to demonstrate workflow scheduling, task dependencies, parallel processing, automated retries, data quality validation, monitoring, and failure recovery.
+
+Apache Airflow was deployed on a Google Cloud Compute Engine VM running Ubuntu Linux.
+
+This is a self-initiated data engineering portfolio project.
+
+Technologies Used
+Apache Airflow 3.4.0
+Python 3.12
+Google Cloud Compute Engine
+Google Cloud Storage
+Google BigQuery
+BigQuery Standard SQL
+Google Cloud IAM
+Git and GitHub
+End-to-End Architecture
+Olist CSV Files
+       |
+       v
+Google Cloud Storage
+       |
+       v
+Apache Airflow
+       |
+       v
+GCS Source File Validation
+       |
+       v
+Parallel GCS-to-BigQuery Ingestion
+       |
+       v
+BigQuery Staging Tables
+       |
+       v
+Automated Row-Count Validation
+       |
+       v
+Referential Integrity Validation
+       |
+       v
+Parallel Dimension Transformations
+       |
+       +---- dim_customer
+       +---- dim_product
+       +---- dim_date
+       |
+       v
+fact_sales
+       |
+       v
+Gold Data Quality Validation
+       |
+       v
+Pipeline Success
+Airflow DAGs
+Three Airflow DAGs were implemented.
+
+1. retail_sales_ingestion_test
+Automates ingestion of four Olist CSV files from GCS into BigQuery.
+
+Features:
+
+Four parallel ingestion tasks
+GCSToBigQueryOperator
+Explicit BigQuery schemas
+WRITE_TRUNCATE for repeatable full-refresh loads
+Automated staging row-count validation
+2. retail_sales_transformations
+Orchestrates the existing Star Schema transformations.
+
+Features:
+
+BigQueryInsertJobOperator
+Parallel dimension transformations
+Fact table dependency management
+Customer-key validation
+Gold data quality assertions
+Automatic retries
+3. retail_sales_end_to_end
+Combines ingestion, transformations, and validation into one end-to-end batch pipeline.
+
+The final implementation contains 15 Airflow tasks.
+
+Pipeline stages:
+
+Validate GCS source files.
+Load four CSV files into BigQuery staging.
+Validate staging row counts.
+Validate customer-to-order referential integrity.
+Build customer, product, and date dimensions.
+Build the sales fact table.
+Execute Gold data quality checks.
+Isolated Testing
+To protect the original warehouse, Airflow integration testing uses separate staging tables and a separate Gold dataset.
+
+Test staging tables:
+
+olist_customers_airflow_test
+olist_orders_airflow_test
+olist_order_items_airflow_test
+olist_products_airflow_test
+Test Gold dataset:
+
+analytics_gold_airflow_test
+
+The original raw_staging and analytics_gold tables remain separate from the isolated integration environment.
+
+Data Quality Validation
+The pipeline implements automated checks for:
+
+Expected staging row counts
+Customer-to-order referential integrity
+Unique and non-NULL dimension keys
+Duplicate order line items
+NULL fact foreign keys
+Negative revenue
+Expected fact table row count
+Orphan dimension references
+BigQuery ASSERT statements are used to fail validation tasks when data quality conditions are violated.
+
+Verified Results
+The end-to-end pipeline executed successfully with all 15 tasks.
+
+The final isolated Gold tables contained:
+
+Table	Row Count
+dim_customer	99,441
+dim_product	32,951
+dim_date	634
+fact_sales	112,650
+Scheduling and Retries
+Apache Airflow scheduling was tested using a two-minute cron schedule in a practice DAG.
+
+Automatic retries were implemented and tested using:
+
+retries=2
+retry_delay=30 seconds
+The final end-to-end DAG uses manual triggering (schedule=None) to avoid unnecessary executions.
+
+Monitoring and Troubleshooting
+Hands-on troubleshooting exercises included:
+
+Investigating missing DAG registrations.
+Resolving DAG import errors.
+Inspecting task execution logs.
+Simulating Python task failures.
+Recovering failed tasks manually.
+Configuring automatic retries.
+Observing retry exhaustion.
+Troubleshooting BigQuery SQL errors.
+Clearing failed tasks without rerunning successful upstream tasks.
+These exercises demonstrated practical Airflow monitoring, debugging, and recovery techniques.
+
+Google Cloud Authentication
+Airflow uses a dedicated Google Cloud service account attached to the Compute Engine VM.
+
+Authentication uses Application Default Credentials.
+
+No service account JSON key is required.
+
+IAM permissions were configured for the required GCS bucket and BigQuery datasets.
+
+Project Status
+Completed and tested.
+
+The Apache Airflow implementation successfully orchestrated GCS source validation, parallel BigQuery ingestion, staging validation, Star Schema transformations, and automated Gold data quality checks.
+
+The original Google Cloud Workflows implementation is retained as an alternative orchestration approach.
