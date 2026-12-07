@@ -366,6 +366,9 @@ BigQuery Standard SQL
 Google Cloud IAM
 Git and GitHub
 End-to-End Architecture
+
+
+
 Olist CSV Files
        |
        v
