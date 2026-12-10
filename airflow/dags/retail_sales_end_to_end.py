@@ -10,7 +10,7 @@ from airflow.providers.standard.operators.python import (
 from airflow.providers.google.cloud.hooks.gcs import (
     GCSHook,
 )
-
+from airflow.providers.smtp.hooks.smtp import SmtpHook
 from airflow.providers.google.cloud.transfers.gcs_to_bigquery import (
     GCSToBigQueryOperator,
 )
@@ -129,6 +129,41 @@ def read_sql(filename):
 
     return sql_path.read_text()
 
+# ==============================================
+# EMAIL FAILURE ALERT CALLBACK
+# ==============================================
+
+def send_failure_alert(context):
+
+    task_instance = context["task_instance"]
+
+    dag_id = task_instance.dag_id
+    task_id = task_instance.task_id
+    run_id = context["run_id"]
+
+    exception = context.get("exception")
+
+    subject = f"Retail Sales Airflow Alert: {task_id} FAILED"
+
+    message = f"""
+    <h2>Retail Sales Pipeline Failure Alert</h2>
+
+    <p><b>DAG:</b> {dag_id}</p>
+    <p><b>Failed Task:</b> {task_id}</p>
+    <p><b>Run ID:</b> {run_id}</p>
+    <p><b>Status:</b> FAILED</p>
+    <p><b>Error:</b> {exception}</p>
+
+    <p>Please investigate the Airflow task logs.</p>
+    """
+
+    with SmtpHook(smtp_conn_id="smtp_default") as smtp:
+        smtp.send_email_smtp(
+            to="srihithalakkireddy@gmail.com",
+            subject=subject,
+            html_content=message,
+        )
+
 
 def check_source_files():
 
@@ -165,7 +200,7 @@ default_args = {
     "retries": 2,
 
     "retry_delay": timedelta(seconds=30),
-
+    "on_failure_callback": send_failure_alert,
 }
 
 
