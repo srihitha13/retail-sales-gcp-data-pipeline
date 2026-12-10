@@ -521,3 +521,35 @@ Completed and tested.
 The Apache Airflow implementation successfully orchestrated GCS source validation, parallel BigQuery ingestion, staging validation, Star Schema transformations, and automated Gold data quality checks.
 
 The original Google Cloud Workflows implementation is retained as an alternative orchestration approach.
+
+
+Automated Airflow Failure Alerts
+The Retail Sales Airflow pipeline includes automated email notifications for task failures.
+
+Implementation
+Apache Airflow SMTP Provider
+Gmail SMTP with STARTTLS
+Airflow on_failure_callback
+Dedicated smtp_default connection
+Task-level failure notifications
+Alert Details
+Failure notifications include:
+
+DAG ID
+Failed task ID
+DAG run ID
+Failure status
+Exception details
+Testing and Troubleshooting
+A separate alert integration test DAG was created to simulate task failures without modifying warehouse data.
+
+During initial testing, email delivery failed because the SMTP connection was missing the sender email address.
+
+The issue was identified through Airflow callback logs and resolved by configuring the SMTP sender address.
+
+A subsequent controlled failure successfully triggered an email notification.
+
+Security
+SMTP credentials are configured through an Airflow connection rather than stored in DAG source code.
+
+The alerting integration was tested independently before being added to the main 15-task pipeline.
